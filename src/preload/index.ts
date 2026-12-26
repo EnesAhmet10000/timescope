@@ -6,6 +6,9 @@ import { contextBridge, ipcRenderer } from 'electron';
 
 const ALLOWED_CHANNELS = new Set([
   'settings:get',
+  'patterns:year',
+  'patterns:habits',
+  'patterns:choose',
   'settings:update',
   'analytics:summary',
   'analytics:apps',

@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   idleThresholdSec: 300, // 5 minutes
   trackWindowTitles: false, // opt-in during onboarding
   trackWebsites: false, // opt-in during onboarding
+  habitAlerts: false,
   startWithWindows: false,
   retentionDays: 0, // keep forever by default; user can shorten
   excludedApps: [],
@@ -72,6 +73,7 @@ export function sanitize(s: Record<string, unknown>): Settings {
     idleThresholdSec: int(s.idleThresholdSec, d.idleThresholdSec, 30, 3600),
     trackWindowTitles: bool(s.trackWindowTitles, d.trackWindowTitles),
     trackWebsites: bool(s.trackWebsites, d.trackWebsites),
+    habitAlerts: bool(s.habitAlerts, false),
     startWithWindows: bool(s.startWithWindows, d.startWithWindows),
     retentionDays: int(s.retentionDays, d.retentionDays, 0, 3650),
     excludedApps: strArray(s.excludedApps),

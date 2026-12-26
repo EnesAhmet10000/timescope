@@ -103,6 +103,23 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  `
+  CREATE TABLE habit_choices (
+    target TEXT NOT NULL CHECK(target IN ('app', 'domain')),
+    target_id INTEGER NOT NULL,
+    choice TEXT NOT NULL CHECK(choice IN ('reduce','fine')),
+    notified_day INTEGER,
+    PRIMARY KEY(target, target_id)
+  );
+  CREATE TRIGGER forget_app AFTER DELETE ON apps BEGIN
+    DELETE FROM habit_choices WHERE target='app' AND target_id=OLD.id;
+    DELETE FROM category_assignments WHERE target_type='app' AND target_id=OLD.id;
+  END;
+  CREATE TRIGGER forget_domain AFTER DELETE ON domains BEGIN
+    DELETE FROM habit_choices WHERE target='domain' AND target_id=OLD.id;
+    DELETE FROM category_assignments WHERE target_type='domain' AND target_id=OLD.id;
+  END;
+  `,
 ];
 
 class SqliteDb implements Db {

@@ -10,6 +10,7 @@ import type { Tracker } from './tracker';
 import type { FocusManager } from './focus';
 import type { ExtensionServer } from './webserver';
 import type { Updater } from './updater';
+import { annualUsage, habits, chooseHabit } from './patterns';
 import * as analytics from './analytics';
 import { deleteData, writeExport } from './exporter';
 import type { CategoryKind, Goal, GoalProgress, Range, Settings, TargetType } from '../shared/types';
@@ -22,6 +23,7 @@ const SETTINGS_KEYS: (keyof Settings)[] = [
   'trackWindowTitles',
   'trackWebsites',
   'startWithWindows',
+  'habitAlerts',
   'retentionDays',
   'excludedApps',
   'excludedDomains',
@@ -136,6 +138,19 @@ export function registerIpc(ctx: IpcContext): void {
     const after = settings.update(patch);
     ctx.applySettingsSideEffects(before, after);
     return after;
+  });
+
+  handle('patterns:year', (p) => {
+    const year = id(obj(p).year, 'year');
+    if (year < 1970 || year > new Date().getFullYear()) throw new ValidationError('invalid year');
+    return annualUsage(db, year);
+  });
+  handle('patterns:habits', () => habits(db, settings.get(), Date.now()));
+  handle('patterns:choose', (p) => {
+    const { target, id: key, choice } = obj(p);
+    if (target !== 'app' && target !== 'domain') throw new ValidationError('invalid target');
+    if (choice !== 'reduce' && choice !== 'fine' && choice !== 'unset') throw new ValidationError('invalid choice');
+    chooseHabit(db, target, id(key, 'id'), choice);
   });
 
   // ---- analytics ----

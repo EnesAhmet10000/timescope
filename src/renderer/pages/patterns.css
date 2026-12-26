@@ -1,0 +1,35 @@
+.patterns { max-width: 1340px; margin-inline:auto; }
+.pattern-stats, .map-footer, .habit-alerts, .habit-row, .habit-vote, .map-legend { display:flex; align-items:center; gap:10px; }
+.pattern-stats { margin-bottom:20px; color:var(--ink-2); font-size:13px; }
+.pattern-stats > div { flex:1; padding-inline-start:14px; border-inline-start:3px solid var(--series-active); }
+.pattern-stats > div:nth-child(2) { border-color:var(--series-productive); }
+.pattern-stats > div:nth-child(3) { border-color:var(--series-neutral); flex:1.4; }
+.pattern-stats strong { display:block; font-size:clamp(16px,1.55vw,22px); color:var(--ink); font-variant-numeric:tabular-nums; }
+.map-scroll { overflow:auto; padding:4px; margin:-4px; }
+.map-grid { min-width:596px; display:grid; gap:3px; align-items:center; color:var(--ink-2); font-size:11px; line-height:1; }
+.map-grid span { white-space:nowrap; }
+.map-grid span[style*="grid-row: 1"] { margin-bottom:6px; }
+.heat-cell { display:block; padding:0; border:0; border-radius:3px; background:var(--surface-2); aspect-ratio:1; width:100%; }
+button.heat-cell { cursor:pointer; }
+.heat-cell[data-level="1"] { background:#b3e8d9; }
+.heat-cell[data-level="2"] { background:#55c6aa; }
+.heat-cell[data-level="3"] { background:#159980; }
+.heat-cell[data-level="4"] { background:#056155; }
+.heat-cell[aria-pressed="true"] { outline:2px solid var(--ink); outline-offset:1px; }
+.map-footer, .habit-row, .habit-alerts { justify-content:space-between; flex-wrap:wrap; }
+.map-footer { font-size:13px; margin-top:18px; }
+.map-legend { gap:5px; color:var(--ink-2); font-size:12px; }
+.map-legend i { width:13px; }
+.habit-card { margin-top:20px; }
+.habit-card h2 { font-size:18px; margin:0; }
+.habit-card p { font-size:13px; margin:4px 0 0; color:var(--ink-2); }
+.habit-alerts { margin:16px 0 4px; background:var(--surface-2); padding:14px; border-radius:10px; flex-wrap:nowrap; }
+.habit-alerts .switch { flex-shrink:0; }
+.habit-row { padding:15px 0; overflow-wrap:anywhere; }
+.habit-row + .habit-row { border-top:1px solid var(--border); }
+.habit-row:last-child { padding-bottom:2px; }
+.habit-vote { gap:6px; flex-wrap:wrap; }
+.habit-vote .btn { padding:6px 10px; font-size:13px; }
+.habit-vote .btn[aria-pressed=true] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); color:var(--ink); }
+.habit-card .pattern-empty { text-align:center; padding:25px 4px; }
+.habit-card [role=alert] { color:var(--critical); }

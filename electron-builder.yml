@@ -6,6 +6,8 @@ productName: TimeScope
 copyright: Copyright © 2026 EnesAhmet10000
 artifactName: TimeScope-${version}-${arch}.${ext}
 
+afterPack: scripts/sign-local.cjs
+
 directories:
   output: release
   buildResources: assets
@@ -37,8 +39,29 @@ mac:
     - target: dmg
       arch:
         - arm64
+        - x64
   category: public.app-category.productivity
   icon: assets/icon.icns
   # Apple Development certificates are not valid for distributing a DMG.
   # Keep local builds reproducible until a Developer ID certificate is added.
   identity: null
+
+linux:
+  executableName: timescope
+  icon: assets/icon.png
+  category: Utility
+  maintainer: EnesAhmet10000 <EnesAhmet10000@users.noreply.github.com>
+  target:
+    - AppImage
+    - deb
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - x11-utils

@@ -1,16 +1,73 @@
 name: Verify TimeScope
-on:
-  push:
-  pull_request:
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  windows:
-    runs-on: windows-latest
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: x64
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+          - os: ubuntu-22.04
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      TIMESCOPE_SMOKE_VISIBLE: '1'
+      TIMESCOPE_SMOKE_PATTERNS: '1'
+      TIMESCOPE_SMOKE_LANGUAGE: ar
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.0'
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Build and run the app from the native disk image
+        if: runner.os == 'macOS'
+        run: |
+          test "$(node -p 'process.arch')" = "${{ matrix.arch }}"
+          npx --no-install electron-builder --mac dmg --${{ matrix.arch }} --publish never
+          mkdir "$RUNNER_TEMP/mounted"
+          hdiutil attach release/*.dmg -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mounted"
+          ditto "$RUNNER_TEMP/mounted/TimeScope.app" "$RUNNER_TEMP/TimeScope.app"
+          hdiutil detach "$RUNNER_TEMP/mounted"
+          codesign --verify --deep --strict "$RUNNER_TEMP/TimeScope.app"
+          "$RUNNER_TEMP/TimeScope.app/Contents/Resources/assets/macos/TimeScopeForeground"
+          export TIMESCOPE_SMOKE_PACKAGED="$RUNNER_TEMP/TimeScope.app/Contents/MacOS/TimeScope"
+          npm run smoke
+      - name: Build and run both Linux packages on a virtual X11 desktop
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth x11-utils openbox libgtk-3-0 libnss3 libasound2 libgbm1 libnotify4
+          npx --no-install electron-builder --linux AppImage deb --x64 --publish never
+          dpkg-deb -x release/*.deb "$RUNNER_TEMP/deb"
+          export TIMESCOPE_SMOKE_PACKAGED="$(find "$RUNNER_TEMP/deb/opt" -name timescope -type f -print -quit)"
+          test -x "$TIMESCOPE_SMOKE_PACKAGED"
+          xvfb-run -a sh -c 'openbox & sleep 2; npm run smoke'
+          export TIMESCOPE_SMOKE_PACKAGED="$(realpath release/*.AppImage)"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          xvfb-run -a sh -c 'openbox & sleep 2; npm run smoke'
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'Windows' && success()
+        with:
+          name: TimeScope-${{ runner.os }}-${{ matrix.arch }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            release/*.dmg
+            release/*.deb
+            release/*.AppImage

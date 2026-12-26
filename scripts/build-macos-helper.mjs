@@ -17,8 +17,14 @@ const moduleCache = path.join(root, '.cache', 'swift-modules', process.env.DEVEL
 fs.mkdirSync(moduleCache, { recursive: true });
 const swiftc = execFileSync('xcrun', ['--find', 'swiftc'], { encoding: 'utf8' }).trim();
 const sdk = execFileSync('xcrun', ['--show-sdk-path'], { encoding: 'utf8' }).trim();
-execFileSync(swiftc, ['-O', '-sdk', sdk, '-module-cache-path', moduleCache, path.join(root, 'src', 'macos', 'TimeScopeForeground.swift'), '-o', output], {
-  stdio: 'inherit',
+const slices = ['arm64','x86_64'].map(arch => {
+  const slice = path.join(moduleCache, 'TimeScopeForeground-' + arch);
+  execFileSync(swiftc, ['-O', '-sdk', sdk, '-target', arch + '-apple-macos12.0',
+    '-module-cache-path', moduleCache, path.join(root, 'src', 'macos', 'TimeScopeForeground.swift'), '-o', slice],
+    { stdio: 'inherit' });
+  return slice;
 });
+execFileSync('xcrun', ['lipo', '-create', ...slices, '-output', output], { stdio: 'inherit' });
 fs.chmodSync(output, 0o755);
-console.log('built assets/macos/TimeScopeForeground');
+execFileSync('codesign', ['--force','--sign','-',output], { stdio:'inherit' });
+console.log('built universal assets/macos/TimeScopeForeground');

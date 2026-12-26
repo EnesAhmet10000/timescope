@@ -44,7 +44,9 @@ child.on('exit', () => {
   const activeOk = result.summary.activeMs > 3000 && result.apps.length >= 1;
   const idleOk = result.status.state === 'idle' && result.summary.idleMs > 3000;
   const failureMode = process.env.TIMESCOPE_SMOKE_WRITE_FAILURE === '1';
-  const ok = result.renderer?.loaded && (failureMode
+  const patternsOk = process.env.TIMESCOPE_SMOKE_PATTERNS !== '1' || out.includes('[patterns] PASS');
+  const platformOk = process.env.TIMESCOPE_SMOKE_VISIBLE !== '1' || activeOk;
+  const ok = patternsOk && platformOk && result.renderer?.loaded && (failureMode
     ? result.status.state === 'error' && result.renderer.recordingAlert
     : (activeOk || idleOk) && !result.renderer.recordingAlert);
   console.log(ok ? 'SMOKE PASS' : 'SMOKE FAIL: nothing recorded');

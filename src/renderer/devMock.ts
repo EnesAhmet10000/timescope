@@ -44,6 +44,7 @@ export function installDevMock(): void {
     idleThresholdSec: 300,
     trackWindowTitles: true,
     trackWebsites: true,
+    habitAlerts: false,
     startWithWindows: false,
     retentionDays: 0,
     excludedApps: ['keepass'],

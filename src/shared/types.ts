@@ -13,6 +13,7 @@ export interface Settings {
   trackWindowTitles: boolean;
   trackWebsites: boolean;
   startWithWindows: boolean;
+  habitAlerts: boolean;
   retentionDays: number; // 0 = keep forever
   excludedApps: string[]; // exe names, lowercase
   excludedDomains: string[]; // domains, lowercase
@@ -209,7 +210,22 @@ export interface UpdateInfo {
 }
 
 /** Renderer -> main IPC surface (all via ipcRenderer.invoke). */
+export type HabitChoice = 'reduce' | 'fine' | 'unset';
+export interface Habit {
+  target: TargetType;
+  id: number;
+  name: string;
+  days: number;
+  baseline: number;
+  today: number;
+  threshold: number;
+  choice: HabitChoice;
+}
+export interface UsageDay { date: number; ms: number }
 export interface IpcApi {
+  'patterns:year': { req: { year: number }; res: UsageDay[] };
+  'patterns:habits': { req: void; res: Habit[] };
+  'patterns:choose': { req: Pick<Habit, 'target' | 'id' | 'choice'>; res: void };
   'settings:get': { req: void; res: Settings };
   'settings:update': { req: Partial<Settings>; res: Settings };
   'analytics:summary': { req: Range; res: Summary };

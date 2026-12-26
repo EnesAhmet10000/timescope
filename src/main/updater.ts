@@ -18,13 +18,13 @@ import { logError, logInfo } from './logger';
 import type { UpdateInfo } from '../shared/types';
 
 const REPO = 'EnesAhmet10000/timescope';
-const installerExtension = process.platform === 'darwin' ? '.dmg' : '.exe';
+const installerExtension = process.platform === 'darwin' ? '.dmg' : process.platform === 'linux' ? '.appimage' : '.exe';
 
 export class Updater {
   private state: UpdateInfo;
 
   constructor(private onEvent: (s: UpdateInfo) => void) {
-    this.state = { status: 'idle', currentVersion: app.getVersion(), canInstall: app.isPackaged };
+    this.state = { status: 'idle', currentVersion: app.getVersion(), canInstall: app.isPackaged && process.platform !== 'linux' };
   }
 
   getState(): UpdateInfo {
@@ -50,7 +50,8 @@ export class Updater {
         assets?: { name: string; browser_download_url: string }[];
       };
       const latest = String(data.tag_name ?? '').replace(/^v/, '');
-      const asset = (data.assets ?? []).find((a) => a.name.toLowerCase().endsWith(installerExtension));
+      const asset = (data.assets ?? []).find((a) => a.name.toLowerCase().endsWith(installerExtension) &&
+        (process.platform !== 'darwin' || a.name.toLowerCase().endsWith('-' + process.arch + '.dmg')));
       const newer = compareVersions(latest, this.state.currentVersion) > 0;
       logInfo(`update check: current=${this.state.currentVersion} latest=${latest} newer=${newer}`);
       this.set({
@@ -68,6 +69,7 @@ export class Updater {
 
   /** Download the installer for the available release, reporting progress. */
   async download(): Promise<UpdateInfo> {
+    if (!this.state.canInstall) return this.state;
     if (!this.state.downloadUrl) {
       this.set({ status: 'error', error: 'No installer found for the latest release.' });
       return this.state;
@@ -103,7 +105,7 @@ export class Updater {
 
   /** Launch the downloaded installer and quit so it can replace the app. */
   install(quit: () => void): void {
-    if (!this.state.downloadedPath) return;
+    if (!this.state.canInstall || !this.state.downloadedPath) return;
     logInfo('launching downloaded installer');
     try {
       const command = process.platform === 'darwin' ? 'open' : this.state.downloadedPath;

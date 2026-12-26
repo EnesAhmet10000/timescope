@@ -1,4 +1,5 @@
 /** Cross-platform foreground application lookup used by the tracker. */
+import { linuxForeground } from './linux';
 import { getForegroundInfo as getWindowsForegroundInfo } from './win32';
 import { getForegroundInfo as getMacForegroundInfo } from './macos';
 
@@ -9,8 +10,9 @@ export interface ForegroundInfo {
   title: string;
 }
 
-export function getForegroundInfo(): ForegroundInfo | null {
-  if (process.platform === 'darwin') return getMacForegroundInfo();
+export function getForegroundInfo(titles = false): ForegroundInfo | null {
+  if (process.platform === 'darwin') return getMacForegroundInfo(titles);
+  if (process.platform === 'linux') return linuxForeground(titles);
   if (process.platform === 'win32') return getWindowsForegroundInfo();
   return null;
 }

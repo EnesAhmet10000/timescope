@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invoke, getRange, onStateChanged, type View } from './api';
 import { usePolled } from './components/common';
+import { Patterns } from './pages/Patterns';
 import { Overview } from './pages/Overview';
 import { Timeline } from './pages/Timeline';
 import { Applications, Websites } from './pages/AppsAndSites';
@@ -12,10 +13,11 @@ import { Onboarding } from './pages/Onboarding';
 import { I18nProvider, makeT, dirFor } from './i18n';
 import type { Range, Settings, Theme } from '../shared/types';
 
-type Page = 'overview' | 'timeline' | 'applications' | 'websites' | 'categories' | 'goals' | 'focus' | 'settings';
+type Page = 'patterns' | 'overview' | 'timeline' | 'applications' | 'websites' | 'categories' | 'goals' | 'focus' | 'settings';
 
 const NAV: { id: Page; tKey: string; icon: string }[] = [
   { id: 'overview', tKey: 'nav.overview', icon: 'M3 13h6v8H3zM10 3h6v18h-6zM17 8h4v13h-4z' },
+  { id: 'patterns', tKey: 'pat.nav', icon: 'M3 5h18v16H3zM3 10h18M9 10v11M15 10v11M3 15h18M7 3v4M17 3v4' },
   { id: 'timeline', tKey: 'nav.timeline', icon: 'M12 8v5l3 2M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z' },
   { id: 'applications', tKey: 'nav.applications', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   { id: 'websites', tKey: 'nav.websites', icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2c3 3 4 6.5 4 10s-1 7-4 10c-3-3-4-6.5-4-10s1-7 4-10z' },
@@ -135,7 +137,7 @@ export default function App() {
             TimeScope
           </div>
           {NAV.map((n) => (
-            <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)}>
+            <button key={n.id} data-page={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={n.icon} />
               </svg>
@@ -160,11 +162,12 @@ export default function App() {
         <main className="main">
           {status?.state === 'error' ? <div className="recording-alert" role="alert">
             <strong>{t('track.error')}</strong>
-            <p>{t('track.errorDetail')}</p>
+            <p>{t(['LINUX_WAYLAND','LINUX_TOOLS','LINUX_DISPLAY','MAC_HELPER'].includes(status.error ?? '') ? 'track.' + status.error : 'track.errorDetail')}</p>
             <p>{t('track.lastSaved')}: {status.lastSavedTs ? new Date(status.lastSavedTs).toLocaleString(settings.language) : t('track.unknown')}</p>
             <button className="btn" onClick={() => void invoke('system:restart')}>{t('track.retry')}</button>
           </div> : null}
           {page === 'overview' ? <Overview {...rangeProps} /> : null}
+          {page === 'patterns' ? <Patterns settings={settings} refresh={loadSettings} /> : null}
           {page === 'timeline' ? <Timeline {...rangeProps} /> : null}
           {page === 'applications' ? <Applications {...rangeProps} /> : null}
           {page === 'websites' ? <Websites {...rangeProps} /> : null}

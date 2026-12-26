@@ -18,6 +18,8 @@ import { applyRetention } from './exporter';
 import { getForegroundInfo } from './foreground';
 import { initLogger, logError, logInfo } from './logger';
 import { Updater } from './updater';
+import { linuxAutostart } from './autostart';
+import { checkHabits } from './patterns';
 import * as analytics from './analytics';
 import type { Settings } from '../shared/types';
 
@@ -105,7 +107,7 @@ async function main(): Promise<void> {
 
   tracker = new Tracker(db, catalog, settings, {
     now: () => Date.now(),
-    getForeground: getForegroundInfo,
+    getForeground: () => getForegroundInfo(settings.get().trackWindowTitles),
     getIdleSec: () => powerMonitor.getSystemIdleTime(),
   });
 
@@ -200,6 +202,23 @@ async function main(): Promise<void> {
   applyRetention(db, settings.get().retentionDays, Date.now());
   setInterval(() => applyRetention(db, settings.get().retentionDays, Date.now()), 6 * 3_600_000);
 
+  if (!isSmoke) setInterval(() => {
+    try {
+      const prefs = settings.get();
+      if (!prefs.habitAlerts || tracker.status().state !== 'active' || !Notification.isSupported()) return;
+      checkHabits(db, prefs, Date.now(), h => {
+        const minutes = Math.round(h.today / 60000);
+        const average = Math.round(h.baseline / 60000);
+        const body = {
+          en: `Today ${minutes} min · Usual ${average} min. Time for a break?`,
+          ar: `استخدمته اليوم ${minutes} دقيقة، والمعتاد ${average} دقيقة. هل حان وقت استراحة؟`,
+          tr: `Bugün ${minutes} dk · Ortalama ${average} dk. Mola zamanı mı?`,
+        }[prefs.language];
+        new Notification({ title: 'TimeScope · ' + h.name, body, silent: true }).show();
+      });
+    } catch (err) { logError('habit check failed', err); }
+  }, 60_000);
+
   // Health watchdog: recover a stalled tracker. Checks a heartbeat rather than
   // just whether the timer handle exists, because the OS can freeze timers
   // across sleep so the handle stays set but never fires again (the cause of
@@ -228,7 +247,11 @@ async function main(): Promise<void> {
   });
   app.on('activate', () => showWindow());
 
-  if (isSmoke) void runSmoke();
+  if (isSmoke && process.env.TIMESCOPE_SMOKE_VISIBLE === '1') {
+    if (process.platform === 'darwin') app.focus({ steal: true });
+    showWindow();
+  }
+  if (isSmoke) void runSmoke().catch(err => { console.error(err); app.exit(1); });
 }
 
 /**
@@ -305,7 +328,13 @@ function restartApp(): void {
 
 function applySettingsSideEffects(before: Settings, after: Settings): void {
   if (before.startWithWindows !== after.startWithWindows && app.isPackaged) {
-    app.setLoginItemSettings({ openAtLogin: after.startWithWindows, args: ['--hidden'] });
+    try {
+      if (process.platform === 'linux') linuxAutostart(after.startWithWindows);
+      else app.setLoginItemSettings({ openAtLogin: after.startWithWindows, args: ['--hidden'] });
+    } catch (err) {
+      settings.update({ startWithWindows: before.startWithWindows });
+      throw err;
+    }
   }
   extServer.sync();
   tray.refresh();
@@ -318,7 +347,7 @@ function createWindow(): void {
     height: 840,
     minWidth: 940,
     minHeight: 600,
-    show: !process.argv.includes('--hidden'),
+    show: (isSmoke && process.env.TIMESCOPE_SMOKE_VISIBLE === '1') || !process.argv.includes('--hidden'),
     autoHideMenuBar: true,
     backgroundColor: '#0e1013',
     title: 'TimeScope',
@@ -368,7 +397,7 @@ async function runSmoke(): Promise<void> {
   console.log('[smoke] tracking for 8 seconds...');
   await new Promise((r) => setTimeout(r, 8000));
   const now = Date.now();
-  const range = { from: analytics.startOfLocalDay(now), to: now };
+  const range = { from: now - 60_000, to: now };
   const result = {
     summary: analytics.summary(db, range),
     apps: analytics.byApp(db, range),
@@ -380,10 +409,71 @@ async function runSmoke(): Promise<void> {
       rtl: document.documentElement.dir === 'rtl'
     })`),
   };
+  if (win && process.env.TIMESCOPE_SMOKE_PATTERNS === '1') {
+    await smokePatterns(win);
+  }
   if (win && process.env.TIMESCOPE_SMOKE_SCREENSHOT) {
     fs.writeFileSync(process.env.TIMESCOPE_SMOKE_SCREENSHOT, (await win.webContents.capturePage()).toPNG());
   }
   console.log('[smoke-result] ' + JSON.stringify(result));
   quitting = true;
   app.quit();
+}
+
+// Only called in the isolated smoke profile, after measuring actual recording.
+async function smokePatterns(window: BrowserWindow): Promise<void> {
+  const today = new Date();
+  const editor = catalog.ensureApp('code', null);
+  const player = catalog.ensureApp('spotify', null);
+  db.transaction(() => {
+    for (let i = 1; i <= 365; i++) {
+      const start = +new Date(today.getFullYear(), today.getMonth(), today.getDate() - i, 9);
+      if (i % 7 === 0 || i % 23 === 0) continue;
+      db.run('INSERT INTO sessions(app_id,start_ts,end_ts) VALUES(?,?,?)',
+        [editor, start, start + (i * 37 % 480 + 15) * 60000]);
+      if (i % 3) db.run('INSERT INTO sessions(app_id,start_ts,end_ts) VALUES(?,?,?)',
+        [player, start + 10 * 3600000, start + 10 * 3600000 + (20 + i % 60) * 60000]);
+    }
+  });
+  await window.webContents.executeJavaScript(`(async () => {
+    const get = s => document.querySelector(s);
+    async function waitFor(ok) {
+      for (let i=0;i<100;i++) {
+        if (await ok()) return;
+        await new Promise(done=>setTimeout(done,60));
+      }
+      throw Error('UI did not settle: ' + ok.toString());
+    }
+    get('[data-page=patterns]').click();
+    await waitFor(() => get('button.heat-cell') && get('[data-choice=reduce]'));
+    const toggle = () => get('.habit-alerts input');
+    if (toggle().checked) throw Error('Reminders not opt-in');
+    for (const c of ['fine','unset','reduce']) {
+      const button = () => get('[data-choice='+c+']');
+      button().click();
+      await waitFor(() => button().getAttribute('aria-pressed') === 'true');
+    }
+    toggle().click();
+    await waitFor(() => toggle().checked);
+    get('[data-page=overview]').click();
+    await waitFor(() => !get('.patterns'));
+    get('[data-page=patterns]').click();
+    await waitFor(() => get('button.heat-cell') && get('[data-choice=reduce]')?.getAttribute('aria-pressed') === 'true' && toggle().checked);
+    toggle().click();
+    await waitFor(() => !toggle().checked);
+    const select = get('.patterns select');
+    const current = select.value;
+    select.value = '2024';
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    if (current !== '2024') await waitFor(() => document.querySelectorAll('button.heat-cell').length === 366);
+    select.value = current;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    await waitFor(() => get('button.heat-cell'));
+    await new Promise(done => setTimeout(done,400));
+    if (get('.main').scrollWidth > get('.main').clientWidth) throw Error('Page width overflow');
+  })()`);
+  if (settings.get().habitAlerts || !db.get("SELECT 1 FROM habit_choices WHERE choice='reduce'")) {
+    throw Error('Preference persistence failed');
+  }
+  console.log('[patterns] PASS: calendar, choices, opt-in, persistence');
 }

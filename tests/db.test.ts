@@ -16,7 +16,7 @@ describe('database', () => {
       expect(tables).toContain(t);
     }
     const v = db.get<{ v: number }>('SELECT MAX(version) AS v FROM schema_migrations');
-    expect(v?.v).toBe(1);
+    expect(v?.v).toBe(2);
   });
 
   it('seeds builtin categories once', () => {

@@ -21,9 +21,9 @@ function helperPath(): string {
   return path.join(root, 'assets', 'macos', 'TimeScopeForeground');
 }
 
-export function getForegroundInfo(): ForegroundInfo | null {
+export function getForegroundInfo(titles = false): ForegroundInfo | null {
   try {
-    const raw = execFileSync(helperPath(), [], {
+    const raw = execFileSync(helperPath(), titles ? ['--title'] : [], {
       encoding: 'utf8',
       timeout: 1_500,
       windowsHide: true,
@@ -39,12 +39,9 @@ export function getForegroundInfo(): ForegroundInfo | null {
     return {
       exeName,
       exePath: executablePath,
-      title: typeof result.title === 'string' ? result.title : '',
+      title: titles && typeof result.title === 'string' ? result.title : '',
     };
-  } catch (err) {
-    // The tracker will retry at the next poll; do not expose helper failures to
-    // the renderer or turn an intermittent lookup failure into an app crash.
-    console.error('[macos] foreground lookup failed:', err instanceof Error ? err.message : err);
-    return null;
+  } catch {
+    throw new Error('MAC_HELPER');
   }
 }

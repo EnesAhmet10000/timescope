@@ -13,8 +13,12 @@ guard let application = NSWorkspace.shared.frontmostApplication else {
 }
 
 let pid = application.processIdentifier
-let title = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]])?
+var title = ""
+if CommandLine.arguments.contains("--title") && CGPreflightScreenCaptureAccess() {
+  title = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]])?
   .first(where: { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid })?[kCGWindowName as String] as? String ?? ""
+
+}
 
 let result = ForegroundApplication(
   bundleId: application.bundleIdentifier ?? application.localizedName ?? "",
