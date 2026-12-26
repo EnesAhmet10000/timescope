@@ -75,6 +75,7 @@ async function handleStartupFailure(err: unknown): Promise<void> {
 
 async function main(): Promise<void> {
   await app.whenReady();
+  if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('com.timescope.desktop');
 
   if (!isSmoke) initLogger(app.getPath('userData'));
 
@@ -98,7 +99,7 @@ async function main(): Promise<void> {
     throw err;
   }
   settings = new SettingsStore(db);
-  if (isSmoke) settings.update({ onboardingDone: true, language: process.env.TIMESCOPE_SMOKE_LANGUAGE === 'ar' ? 'ar' : process.env.TIMESCOPE_SMOKE_LANGUAGE === 'tr' ? 'tr' : 'en' });
+  if (isSmoke) settings.update({ onboardingDone: true, idleThresholdSec: 3600, language: process.env.TIMESCOPE_SMOKE_LANGUAGE === 'ar' ? 'ar' : process.env.TIMESCOPE_SMOKE_LANGUAGE === 'tr' ? 'tr' : 'en' });
   catalog = new Catalog(db);
   focus = new FocusManager(db);
   focus.notify = (title, body) => {
@@ -343,8 +344,8 @@ function applySettingsSideEffects(before: Settings, after: Settings): void {
 
 function createWindow(): void {
   win = new BrowserWindow({
-    width: 1280,
-    height: 840,
+    width: isSmoke && process.env.TIMESCOPE_SMOKE_SCREENSHOT ? 1140 : 1280,
+    height: isSmoke && process.env.TIMESCOPE_SMOKE_SCREENSHOT ? 920 : 840,
     minWidth: 940,
     minHeight: 600,
     show: (isSmoke && process.env.TIMESCOPE_SMOKE_VISIBLE === '1') || !process.argv.includes('--hidden'),
@@ -352,6 +353,8 @@ function createWindow(): void {
     backgroundColor: '#0e1013',
     title: 'TimeScope',
     webPreferences: {
+      backgroundThrottling: !isSmoke,
+      offscreen: isSmoke && !!process.env.TIMESCOPE_SMOKE_SCREENSHOT,
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
@@ -413,7 +416,13 @@ async function runSmoke(): Promise<void> {
     await smokePatterns(win);
   }
   if (win && process.env.TIMESCOPE_SMOKE_SCREENSHOT) {
-    fs.writeFileSync(process.env.TIMESCOPE_SMOKE_SCREENSHOT, (await win.webContents.capturePage()).toPNG());
+    const page = win.webContents;
+    const image = await new Promise<Electron.NativeImage>((resolve,reject) => {
+      const timeout = setTimeout(() => reject(Error('No rendered frame')),5000);
+      page.once('paint', (_event,_dirty,frame) => { clearTimeout(timeout); resolve(frame); });
+      page.invalidate();
+    });
+    fs.writeFileSync(process.env.TIMESCOPE_SMOKE_SCREENSHOT, image.toPNG());
   }
   console.log('[smoke-result] ' + JSON.stringify(result));
   quitting = true;
@@ -468,7 +477,8 @@ async function smokePatterns(window: BrowserWindow): Promise<void> {
     if (current !== '2024') await waitFor(() => document.querySelectorAll('button.heat-cell').length === 366);
     select.value = current;
     select.dispatchEvent(new Event('change',{bubbles:true}));
-    await waitFor(() => get('button.heat-cell'));
+    await waitFor(() => get('button.heat-cell') && get('.patterns select').value === current);
+    get('.main').scrollTop = 0;
     await new Promise(done => setTimeout(done,400));
     if (get('.main').scrollWidth > get('.main').clientWidth) throw Error('Page width overflow');
   })()`);

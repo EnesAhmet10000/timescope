@@ -1,5 +1,20 @@
 # TimeScope 🕒
 
+## Desktop preview 0.5.0
+
+**السنة والعادات** تعرض وقتك النشط لكل يوم. اختر ما ترغب في تقليله بنفسك. التنبيهات مغلقة افتراضيًا، ولكل عادة اخترت تقليلها تنبيه واحد في اليوم كحد أقصى.
+
+**Yıl ve alışkanlıklar** günlük etkin süreyi gösterir. Hangi alışkanlıkları azaltacağına sen karar verirsin. Bildirimler başlangıçta kapalıdır.
+
+**Year & habits** counts overlapping active intervals once and splits sessions at local midnight. Only activity in the selected calendar year contributes to the map. The suggestions below the map always use the previous 14 complete days. An app or opted-in domain qualifies with at least 15 minutes on three separate days. The baseline averages those qualifying days. Alerts start disabled. If enabled, only items you mark **Reduce** can trigger one reminder per day when usage reaches both 150% of baseline and 15 minutes above baseline. Your operating system must allow notifications. Activity backups are retained separately from the current database.
+
+### Desktop requirements
+
+- **Mac** · Choose the DMG for your architecture. Copy TimeScope to Applications. Test builds are signed locally without Apple Developer ID or notarization. Gatekeeper may prevent launch. Application tracking works without Screen Recording access. For optional titles grant permission to the helper if required by macOS.
+- **Linux x64** · On Ubuntu X11 install the DEB with `sudo apt install ./TimeScope-0.5.0-amd64.deb`. For AppImage, install `x11-utils` for xprop and enable execution with `chmod +x TimeScope-0.5.0-x86_64.AppImage`. If FUSE is unavailable use `APPIMAGE_EXTRACT_AND_RUN=1 ./TimeScope-0.5.0-x86_64.AppImage`. Reopen the app to show its dashboard on desktops without tray icons. Linux package upgrades are manual.
+- **Wayland** · Use swaymsg on Sway, hyprctl on Hyprland, kdotool on KDE, or busctl and the optional [Focused Window D-Bus extension](https://extensions.gnome.org/extension/5592/focused-window-d-bus/) on GNOME. This extension exposes the focused window class and title over your session bus. TimeScope stores titles only when you enable them. Unsupported sessions show a warning. The native Linux packaging check uses X11. Wayland adapters have fixture tests.
+- **From source** · Use Node 22.13+ and `npm ci`. Run the corresponding dist command on each target OS. On macOS install Xcode Command Line Tools first.
+
 ### Reliability update — 0.4.5
 
 TimeScope now uses SQLite's operating-system locks so an interrupted process
@@ -13,9 +28,9 @@ deleted automatically because an older instance might still be writing. Developm
 requires Node.js 22.13 or newer. See [repair plan and verification](docs/RELIABILITY-REPAIR.md).
 <img width="1908" height="989" alt="image" src="https://github.com/user-attachments/assets/c48df73c-4de8-436d-b93d-2b3d60bb4407" />
 
-**A free, open-source, privacy-first automatic time tracker for Windows 10/11 and macOS — all your time-tracking data stays 100% local, with no cloud, no account, and no telemetry.**
+**A free, open-source, privacy-first automatic time tracker for Windows 10/11, macOS and Linux — all your time-tracking data stays 100% local, with no cloud, no account, and no telemetry.**
 
-> **macOS build:** TimeScope runs on Apple silicon Macs (arm64). It tracks the frontmost app locally; window titles remain optional and may require macOS Screen Recording permission.
+> **macOS build:** TimeScope builds for Apple silicon (arm64) and Intel (x64). It tracks the frontmost app locally; window titles remain optional and may require macOS Screen Recording permission.
 
 TimeScope automatically tracks which desktop apps (and, optionally, which website domains) you spend time on, then shows you a clean local dashboard — daily summaries, categories, goals, focus sessions, and hourly timelines. All the power of the big commercial time trackers — *but everything stays on your own machine.*
 
@@ -31,7 +46,7 @@ TimeScope automatically tracks which desktop apps (and, optionally, which websit
 
 - ⏱️ TimeScope برنامج صغير يشتغل بالخلفية على جهاز الويندوز، ويحسب لك **كم قضيت من وقت بكل برنامج** (كروم، وورد، ألعاب، أي شي تفتحه).
 - 📊 يعطيك لوحة تقارير حلوة تبين وين راح وقتك اليوم، أمس، آخر أسبوع، أو أي فترة تختارها.
-- 🔒 **ما يرسل ولا بايت وحد عبر الإنترنت.** كل شي يتخزن بملف واحد على جهازك، وخلاص.
+- 🔒 **لا يرسل سجل نشاطك عبر الإنترنت.** كل شي يتخزن بملف واحد على جهازك، وخلاص.
 - ⌨️ **ما يسجل كيبورد ولا كلمات مرور ولا لقطات شاشة ولا محتوى رسائلك.** يعرف بس "أنت فاتح تطبيق X من الساعة كذا للساعة كذا".
 - 🌐 تتبع المواقع اختياري 100%، وحتى لو فعّلته ما يسجل غير اسم الموقع (مثل youtube.com) مو محتواه.
 - 🎯 فيه تصنيفات (منتج / محايد / مشتت)، أهداف يومية، ووضع تركيز (فوكس) يذكرك إذا صرت تتشتت.
@@ -54,7 +69,7 @@ TimeScope هو **برنامج مجاني ومفتوح المصدر لتتبع ا
 | عنوان النافذة — **فقط إذا فعّلته بنفسك** | محتوى الرسائل أو النماذج |
 | نطاق الموقع فقط (مثل github.com) — **اختياري عبر إضافة المتصفح** | عناوين URL الكاملة أو نص الصفحات |
 
-**المتطلبات:** ويندوز 10 أو 11، و Node.js 20+ و npm.
+**المتطلبات:** ويندوز 10 أو 11، و Node.js 22.13+ و npm.
 
 **التشغيل محلياً:**
 ```bash
@@ -84,13 +99,13 @@ npm run dist        # ينتج ملف تثبيت Windows (NSIS) داخل مجل�
 نعم، مجاني بالكامل ومفتوح المصدر تحت رخصة MIT، بدون اشتراكات أو نسخة مدفوعة.
 
 **هل يرسل TimeScope بياناتي إلى الإنترنت؟**
-لا. لا يوجد أي اتصال خارجي في الكود. البيانات تبقى في قاعدة بيانات SQLite محلية على جهازك فقط.
+يبقى سجلّ النشاط محليًا. يتصل التطبيق بـGitHub عند طلب فحص التحديثات أو تنزيلها.
 
 **هل يغني TimeScope عن برامج تتبع الوقت التجارية المدفوعة؟**
 نعم، إذا كنت تبحث عن برنامج تتبع وقت خصوصية-أولاً يعمل بدون اتصال إنترنت وبدون حساب سحابي، على ويندوز.
 
 **هل يدعم ماك أو لينكس؟**
-النسخة الحالية مبنية لويندوز 10/11 فقط. الكود الأساسي (التتبع والتحليلات) منفصل عن Electron لتسهيل أي منفذ مستقبلي.
+نعم، تتوفر حزم ماك لمعالجات Apple وIntel، وحزمتا DEB وAppImage للينكس. راجع متطلبات سطح المكتب في أعلى الصفحة.
 
 ---
 
@@ -125,7 +140,7 @@ TimeScope is a **free, open-source, privacy-first automatic time tracker** for W
 
 Additional controls: pause tracking (tray or Settings), exclude specific apps/domains, retention auto-cleanup, CSV/JSON export, and granular deletion (date range / browsing only / apps only / all).
 
-**Requirements:** macOS on Apple silicon, Node.js 20+ and npm. Xcode Command Line Tools are required only when building from source, to compile the small foreground-app helper.
+**Requirements:** Windows, macOS or Linux, Node.js 22.13+ and npm. Xcode Command Line Tools are required only when building from source, to compile the small foreground-app helper.
 
 **Run it locally:**
 ```bash
@@ -143,7 +158,7 @@ npx electron .      # run the built app
 
 Build a macOS disk image:
 ```bash
-npm run dist        # arm64 DMG in release/
+npm run dist:mac    # Apple silicon and Intel DMGs in release/
 ```
 
 **All commands**
@@ -155,7 +170,9 @@ npm run dist        # arm64 DMG in release/
 | `npm run typecheck` | TypeScript strict-mode check |
 | `npm test` | Vitest unit + integration tests (analytics, tracker state machine, DB) |
 | `npm run smoke` | Automated end-to-end check: launches the built app hidden against a throwaway DB, tracks for 8 s, asserts sessions were recorded |
-| `npm run dist` | arm64 macOS DMG via electron-builder |
+| `npm run dist` | Windows NSIS installer |
+| `npm run dist:mac` | macOS arm64 and x64 DMGs |
+| `npm run dist:linux` | x64 AppImage and DEB |
 | `npm run icons` | Regenerate tray/app icons (pure-code PNG generation) |
 
 UI-only preview in a normal browser (fabricated data, dev-only): `npx vite --config vite.config.ts` then open `http://localhost:5183/?mock=1`.
@@ -250,7 +267,7 @@ TimeScope keeps 100% of your data local. Unlike closed-source cloud trackers, th
 No, never. TimeScope only records which application was in the foreground and for how long — never keystrokes, passwords, clipboard contents, or screenshots.
 
 **Does it work on Mac or Linux?**
-This build targets Apple silicon macOS. Linux is not currently supported.
+Yes. See the desktop requirements at the top of this page.
 
 ---
 
@@ -283,7 +300,7 @@ TimeScope, Windows için **ücretsiz, açık kaynaklı, gizlilik odaklı bir oto
 | Pencere başlığı — **yalnızca sen etkinleştirirsen** | Mesaj veya form içeriği |
 | Yalnızca web sitesi **alan adı** — **isteğe bağlı**, tarayıcı eklentisiyle | Tam URL'ler, sayfa metni, tarama geçmişi |
 
-**Gereksinimler:** Windows 10 veya 11, Node.js 20+ ve npm.
+**Gereksinimler:** Windows 10 veya 11, Node.js 22.13+ ve npm.
 
 **Yerel olarak çalıştırma:**
 ```bash
@@ -319,7 +336,7 @@ Hayır. Kod tabanında hiçbir dış ağ isteği yoktur. Tüm veriler yalnızca 
 Evet — çevrimdışı çalışan, bulut hesabı gerektirmeyen, gizlilik odaklı ve yerel bir zaman takip uygulaması arıyorsan, TimeScope tam olarak bunun için tasarlandı.
 
 **Mac veya Linux'ta çalışıyor mu?**
-Mevcut sürüm yalnızca Windows 10/11 için oluşturulmuştur. Temel izleme ve analiz mantığı, gelecekteki çapraz platform (Tauri) taşımasını kolaylaştırmak için Electron'dan bağımsız tutulmuştur.
+Evet. macOS için Intel ve Apple silicon, Linux için x64 DEB ve AppImage paketleri var. Masaüstü gereksinimleri sayfanın başındadır.
 
 ---
 

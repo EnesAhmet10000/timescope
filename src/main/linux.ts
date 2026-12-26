@@ -48,6 +48,14 @@ export function linuxForeground(titles: boolean, env = process.env, execute: Run
       return info(node?.app_id || node?.window_properties?.class, node?.name, titles);
     }
     if (env.XDG_SESSION_TYPE === 'wayland' || (!env.XDG_SESSION_TYPE && env.WAYLAND_DISPLAY)) {
+      if (env.XDG_CURRENT_DESKTOP?.toLowerCase().includes('gnome')) {
+        try {
+          const response = JSON.parse(execute('busctl', ['--user','--json=short','call','org.gnome.Shell',
+            '/org/gnome/shell/extensions/FocusedWindow','org.gnome.shell.extensions.FocusedWindow','Get']));
+          const w = JSON.parse(response.data[0] || '{}');
+          return info(w?.wm_class || w?.wm_class_instance, w?.title, titles);
+        } catch { throw new Error('LINUX_GNOME'); }
+      }
       if (env.XDG_CURRENT_DESKTOP?.toLowerCase().includes('kde')) {
         const key = execute('kdotool', ['getactivewindow','getwindowclassname']);
         return info(key, titles ? execute('kdotool', ['getactivewindow','getwindowname']) : '', titles);

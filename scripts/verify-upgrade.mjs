@@ -34,5 +34,12 @@ try {
   if (db.get('PRAGMA integrity_check').integrity_check !== 'ok') throw new Error('Integrity check failed');
 } finally { db.close(); }
 const after = fingerprint();
-if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error('History changed during upgrade');
+// v2 adds habit choices and one schema migration row. All original data
+// tables must still exist, with the same counts and byte-for-byte row values.
+for (const old of before) {
+  if (old.table === 'schema_migrations') continue;
+  const current = after.find(item => item.table === old.table);
+  if (!current || old.hash !== current.hash || old.count !== current.count) throw new Error('History changed: ' + old.table);
+}
+if (!after.some(item => item.table === 'habit_choices')) throw new Error('Missing v2 migration');
 console.log(JSON.stringify({ passed: true, tables: after.map(({ table, count }) => ({ table, count })), originalUntouched: true }, null, 2));

@@ -16,7 +16,7 @@ function Calendar({ year, days }: { year: number; days: UsageDay[] }) {
   const dateFmt = new Intl.DateTimeFormat(lang, {weekday:'long', month:'long', day:'numeric', year:'numeric'});
   const monthFmt = new Intl.DateTimeFormat(lang, {month:'short'});
   const weekFmt = new Intl.DateTimeFormat(lang, {weekday:'short'});
-  const duration = (ms: number) => t('pat.duration', { h: Math.floor(ms / H), m: Math.floor(ms / 60000) % 60 });
+  const duration = (ms: number) => ms > 0 && ms < 60000 ? t('pat.short') : t('pat.duration', { h: Math.floor(ms / H), m: Math.floor(ms / 60000) % 60 });
   const offset = (new Date(year, 0, 1).getDay() + 6) % 7;
   const weeks = Math.ceil((offset + (new Date(year, 1, 29).getMonth() === 1 ? 366 : 365)) / 7);
   const total = days.reduce((n, d) => n + d.ms, 0);
@@ -34,7 +34,7 @@ function Calendar({ year, days }: { year: number; days: UsageDay[] }) {
     </div>
     <div className="map-scroll">
       <div className="map-grid" style={{ gridTemplateColumns: 'max-content repeat(' + weeks + ', minmax(0, 1fr))' }}>
-        {monthSlots.map((slot,m) => <span key={m} style={{gridColumn: (slot+2) + ' / span 4', gridRow: 1}}>{monthFmt.format(new Date(year,m,1))}</span>)}
+        {monthSlots.map((slot,m) => <span className="map-month" key={m} style={{gridColumn: (slot+2) + ' / span 4', gridRow: 1}}>{monthFmt.format(new Date(year,m,1))}</span>)}
         {[0,2,4,6].map(d => <span key={d} style={{gridColumn:1, gridRow:d+2}}>{weekFmt.format(new Date(2024,0,d+1))}</span>)}
         {days.map((day, i) => <button key={day.date} className="heat-cell" data-level={level(day.ms)}
           title={details(day)} aria-label={details(day)} aria-pressed={day === current}

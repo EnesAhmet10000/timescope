@@ -107,7 +107,7 @@ const MIGRATIONS: string[] = [
   CREATE TABLE habit_choices (
     target TEXT NOT NULL CHECK(target IN ('app', 'domain')),
     target_id INTEGER NOT NULL,
-    choice TEXT NOT NULL CHECK(choice IN ('reduce','fine')),
+    choice TEXT NOT NULL CHECK(choice IN ('reduce','fine','unset')),
     notified_day INTEGER,
     PRIMARY KEY(target, target_id)
   );

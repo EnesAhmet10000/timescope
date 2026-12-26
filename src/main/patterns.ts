@@ -37,7 +37,7 @@ export function annualUsage(db: Db, year: number, now = Date.now()): UsageDay[] 
 
 export function chooseHabit(db: Db, target: TargetType, id: number, choice: HabitChoice): void {
   if (choice === 'unset') {
-    db.run('DELETE FROM habit_choices WHERE target=? AND target_id=?', [target, id]);
+    db.run("UPDATE habit_choices SET choice='unset' WHERE target=? AND target_id=?", [target, id]);
     return;
   }
   const table = target === 'app' ? 'apps' : 'domains';
@@ -77,7 +77,7 @@ export function habits(db: Db, settings: Settings, now: number): Habit[] {
       const current = days.get(today) ?? 0;
       days.delete(today);
       const history = [...days.values()].filter(ms => ms >= 15 * MIN);
-      if (history.length < 3 && !row.choice) continue;
+      if (history.length < 3 && (!row.choice || row.choice === 'unset')) continue;
       const baseline = history.length ? Math.round(history.reduce((a, b) => a + b, 0) / history.length) : 0;
       result.push({target, id: row.id, name: row.name, choice: row.choice ?? 'unset',
         days: history.length, baseline, today: current, threshold: Math.max(baseline + 15 * MIN, Math.ceil(baseline * 1.5))});

@@ -162,7 +162,7 @@ export default function App() {
         <main className="main">
           {status?.state === 'error' ? <div className="recording-alert" role="alert">
             <strong>{t('track.error')}</strong>
-            <p>{t(['LINUX_WAYLAND','LINUX_TOOLS','LINUX_DISPLAY','MAC_HELPER'].includes(status.error ?? '') ? 'track.' + status.error : 'track.errorDetail')}</p>
+            <p>{t(['LINUX_WAYLAND','LINUX_GNOME','LINUX_TOOLS','LINUX_DISPLAY','MAC_HELPER'].includes(status.error ?? '') ? 'track.' + status.error : 'track.errorDetail')}</p>
             <p>{t('track.lastSaved')}: {status.lastSavedTs ? new Date(status.lastSavedTs).toLocaleString(settings.language) : t('track.unknown')}</p>
             <button className="btn" onClick={() => void invoke('system:restart')}>{t('track.retry')}</button>
           </div> : null}

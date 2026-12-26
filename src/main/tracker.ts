@@ -2,8 +2,7 @@
  * Automatic activity tracking engine.
  *
  * A poll runs every POLL_MS. Continuous focus on one app becomes a single
- * `sessions` row (grouped; brief alt-tabs away and back within MERGE_GAP_MS
- * are merged into the previous row to avoid duplicate-row explosion).
+ * `sessions` row. Only a brief gap without any intervening app can merge.
  * The open row's end_ts is persisted on every poll, so a crash or power
  * loss costs at most one poll interval of data — no dangling rows to repair.
  *
@@ -53,6 +52,7 @@ export class Tracker {
   private lastPollTs = 0;
   private error: string | null = null;
   private skipMerge = false;
+  private idleFloor = 0;
   onHealthChanged: ((error: string | null) => void) | null = null;
   /** Called after each poll with the current foreground info (used by focus mode). */
   onActivity: ((info: ForegroundInfo | null) => void) | null = null;
@@ -142,6 +142,8 @@ export class Tracker {
     if (s.trackingPaused) {
       this.closeSession(now);
       this.closeIdle(now);
+      this.idleFloor = now;
+      this.skipMerge = true;
       return;
     }
 
@@ -172,7 +174,7 @@ export class Tracker {
       }
     } else if (idleMs >= s.idleThresholdSec * 1000) {
       // Threshold crossed — input actually stopped idleMs ago.
-      const idleStart = now - idleMs;
+      const idleStart = Math.max(this.idleFloor, now - idleMs);
       this.closeSession(idleStart);
       this.openIdle('idle', idleStart, now);
       return;
@@ -205,7 +207,7 @@ export class Tracker {
     // Merge with the immediately preceding session of the same app if the
     // gap is tiny (quick alt-tab), instead of creating a near-duplicate row.
     const prev = this.db.get<{ id: number; start_ts: number; end_ts: number; title: string | null }>(
-      'SELECT id, start_ts, end_ts, title FROM sessions WHERE app_id = ? ORDER BY end_ts DESC LIMIT 1',
+      'SELECT id, start_ts, end_ts, title FROM sessions WHERE id = (SELECT MAX(id) FROM sessions) AND app_id = ?',
       [appId],
     );
     if (!this.skipMerge && prev && now - prev.end_ts >= 0 && now - prev.end_ts <= MERGE_GAP_MS) {
@@ -267,6 +269,8 @@ export class Tracker {
   forceIdle(kind: 'locked' | 'suspend'): void {
     const now = this.deps.now();
     this.closeSession(now);
+    if (this.settings.get().trackingPaused) return;
+    this.skipMerge = true;
     if (this.idle && this.idle.kind === kind) return;
     this.closeIdle(now);
     this.openIdle(kind, now, now);
@@ -278,7 +282,16 @@ export class Tracker {
     if (this.idle && this.idle.kind !== 'idle') {
       this.db.run('UPDATE idle_periods SET end_ts = ? WHERE id = ?', [now, this.idle.rowId]);
       this.idle = null;
+      this.idleFloor = now;
+      this.skipMerge = true;
     }
+  }
+
+  resetAfterDeletion(): void {
+    this.session = null;
+    this.idle = null;
+    this.skipMerge = true;
+    this.idleFloor = this.deps.now();
   }
 
   status(): TrackingStatus {

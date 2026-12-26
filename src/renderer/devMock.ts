@@ -124,7 +124,23 @@ export function installDevMock(): void {
     return rows;
   }
 
+  const sampleHabits = apps.slice(0, 3).map(a => ({ target:'app', id:a.appId, name:a.displayName, days:9,
+    baseline:a.hours*H, today:a.hours*H/2, threshold:a.hours*H*1.5, choice:'unset' }));
   const handlers: Record<string, (p?: unknown) => unknown> = {
+    'patterns:year': p => {
+      const {year} = p as {year:number};
+      const out = [];
+      for (let d = new Date(year,0,1); d.getFullYear() === year && +d <= now; d.setDate(d.getDate()+1)) {
+        out.push({date:+d,ms:(d.getDate()*17%9)*H});
+      }
+      return out;
+    },
+    'patterns:habits': () => sampleHabits.map(h => ({...h})),
+    'patterns:choose': p => {
+      const {id,choice} = p as {id:number;choice:string};
+      const habit = sampleHabits.find(h => h.id === id);
+      if (habit) habit.choice = choice;
+    },
     'settings:get': () => settings,
     'settings:update': (p) => {
       settings = { ...settings, ...(p as Partial<Settings>) };

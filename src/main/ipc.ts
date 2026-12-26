@@ -324,6 +324,8 @@ export function registerIpc(ctx: IpcContext): void {
     if (!['range', 'web', 'apps', 'all'].includes(mode)) throw new ValidationError('invalid mode');
     const r = mode === 'range' ? rangeUncapped({ from: o.from, to: o.to }) : undefined;
     const deletedRows = deleteData(db, mode as never, r);
+    if (mode !== 'web') tracker.resetAfterDeletion();
+    catalog.clearCache();
     return { deletedRows };
   });
 

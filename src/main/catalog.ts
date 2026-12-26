@@ -116,6 +116,11 @@ const KNOWN_DOMAINS: Record<string, string> = {
 };
 
 export class Catalog {
+  clearCache(): void {
+    this.appIdCache.clear();
+    this.domainIdCache.clear();
+  }
+
   private appIdCache = new Map<string, number>();
   private domainIdCache = new Map<string, number>();
 

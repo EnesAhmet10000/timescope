@@ -140,7 +140,7 @@ export class ExtensionServer {
       const domainId = this.catalog.ensureDomain(beat.domain);
       // Merge with the previous row for the same domain when contiguous.
       const prev = this.db.get<{ id: number; end_ts: number }>(
-        'SELECT id, end_ts FROM web_sessions WHERE domain_id = ? ORDER BY end_ts DESC LIMIT 1',
+        'SELECT id, end_ts FROM web_sessions WHERE id = (SELECT MAX(id) FROM web_sessions) AND domain_id = ?',
         [domainId],
       );
       if (prev && beat.startTs - prev.end_ts <= MERGE_GAP_MS && beat.endTs > prev.end_ts) {

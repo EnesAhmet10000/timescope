@@ -59,7 +59,7 @@ describe('Tracker', () => {
     expect(rows).toHaveLength(2);
   });
 
-  it('merges a quick alt-tab away and back into the previous row', () => {
+  it('keeps real app switches separate without counting an interval twice', () => {
     const ctx = makeCtx();
     const { tracker, state, advance } = makeTracker(ctx);
     tracker.poll();
@@ -76,8 +76,8 @@ describe('Tracker', () => {
     const rows = sessions(ctx);
     const codeAppId = ctx.catalog.ensureApp('code', null);
     const codeRows = rows.filter((r) => r.app_id === codeAppId);
-    expect(codeRows).toHaveLength(1); // merged, not duplicated
-    expect(codeRows[0]!.end_ts - codeRows[0]!.start_ts).toBe(24_000);
+    expect(codeRows).toHaveLength(2);
+    expect(rows.reduce((n,row) => n + row.end_ts-row.start_ts, 0)).toBe(24_000);
   });
 
   it('detects idle retroactively and truncates the session to when input stopped', () => {
@@ -221,6 +221,17 @@ describe('Tracker', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('does not backfill an idle period across suspend on resume', () => {
+    const ctx = makeCtx();
+    const { tracker, state, advance } = makeTracker(ctx);
+    tracker.forceIdle('suspend');
+    advance(600000);
+    state.idleSec = 600;
+    tracker.resumeFromForcedIdle();
+    tracker.poll();
+    expect(idles(ctx).reduce((n,row) => n + row.end_ts - row.start_ts, 0)).toBe(600000);
   });
 
   it('MERGE_GAP_MS bounds the merge window', () => {
